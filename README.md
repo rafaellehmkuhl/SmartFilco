@@ -56,7 +56,9 @@ conhecida: 32 g em 35 s, com pré-infusão, platô de 9 bar e temperatura contro
   xícara: gostei/não gostei, nota de 0 a 10 e texto ou voz. O áudio fica guardado; com uma chave da
   AssemblyAI, a fala vira texto ao vivo. (Microfone exige HTTPS — em `http://IP`,
   libere o endereço em `chrome://flags/#unsafely-treat-insecure-origin-as-secure`.)
-- 📱 **Funciona no celular** — a mesma página vira uma coluna rolável.
+- 📱 **Funciona no celular** — a mesma página vira uma coluna rolável. Dá para
+  instalar na tela de início (PWA) e há um app de iPhone em [`app/`](app/) que
+  carrega a interface direto da placa — com microfone para as notas de voz.
 - ⚙️ **Tudo ajustável, nada fixo no código** — perfil, tempos, janela de pronta,
   ganhos; com "aplicar padrões" para voltar ao começo. Gravado na placa.
 - 🧪 **Bancada de testes** — acionar bomba ou resistência com duty e tempo fixos,

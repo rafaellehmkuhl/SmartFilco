@@ -1,0 +1,17 @@
+{
+  "name": "smartfilco-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "App do iPhone: carrega a interface da placa (sempre a versão do firmware) com cópia embutida para abrir sem rede.",
+  "scripts": {
+    "copia": "cp ../firmware/bringup/main/index.html www/ui.html && cp ../firmware/bringup/main/icones/icone-192.png www/",
+    "sync": "npm run copia && npx cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.6.2",
+    "@capacitor/ios": "8.6.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
+}

@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="pt"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartFilco</title>
+<!-- Carregador do app. A interface de verdade é a página que a PLACA serve: busca
+     ela, diz onde a placa está (SF_BASE) e a escreve aqui. Assim a interface do
+     app é sempre a do firmware gravado, sem publicar app novo a cada mudança, e a
+     página fica na origem capacitor://localhost — contexto seguro, então o
+     microfone das notas de voz funciona (no navegador, em http://IP, não).
+     Sem placa: pede o endereço, ou abre a cópia embutida (ui.html) para ver o
+     histórico guardado no aparelho. -->
+<style>
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;background:#14120f;color:#ece7dd;
+  font:16px/1.45 ui-sans-serif,system-ui,-apple-system,sans-serif;display:grid;place-items:center}
+main{width:min(22rem,calc(100vw - 2.5rem));text-align:center}
+img{width:72px;height:72px;border-radius:16px}
+h1{font-size:1.15rem;margin:.9rem 0 .3rem}
+p{color:#8f877a;font-size:.9rem;margin:.3rem 0 1.1rem}
+input{width:100%;box-sizing:border-box;background:#1c1915;color:#ece7dd;border:1px solid #2b2620;
+  border-radius:.5rem;padding:.75rem .8rem;font:inherit;text-align:center}
+input:focus{outline:none;border-color:#c9a06a}
+button{display:block;width:100%;margin-top:.6rem;padding:.75rem;border-radius:.5rem;font:inherit;
+  font-weight:600;cursor:pointer;border:1px solid #2b2620;background:#1c1915;color:#ece7dd}
+button.pri{background:#c9a06a;border-color:#c9a06a;color:#1a1510}
+#busca[hidden],#form[hidden]{display:none}
+</style></head><body>
+<main>
+  <img src="icone-192.png" alt="">
+  <div id="busca"><h1>SmartFilco</h1><p id="msg">Procurando a máquina…</p></div>
+  <form id="form" hidden>
+    <h1>Máquina não encontrada</h1>
+    <p>Confira se ela está ligada e no mesmo Wi-Fi. Endereço da placa:</p>
+    <input id="end" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url">
+    <button class="pri" type="submit">Conectar</button>
+    <button type="button" id="semRede">Abrir sem conexão</button>
+  </form>
+</main>
+<script>
+var end='smartfilco.local';
+try{end=localStorage.getItem('placa')||end;}catch(e){}
+function escreve(html,base){
+ // SF_BASE vai antes de qualquer script da página
+ html=html.replace(/<head>/i,'<head><script>window.SF_BASE='+JSON.stringify(base)+'<\/script>');
+ document.open();document.write(html);document.close();
+}
+function formulario(){
+ busca.hidden=true;form.hidden=false;document.getElementById('end').value=end;
+}
+function tenta(){
+ form.hidden=true;busca.hidden=false;msg.textContent='Procurando a máquina em '+end+'…';
+ var c=new AbortController(),tm=setTimeout(function(){c.abort();},6000);
+ fetch('http://'+end+'/',{signal:c.signal,cache:'no-store'})
+  .then(function(r){if(!r.ok)throw new Error(r.status);return r.text();})
+  .then(function(h){clearTimeout(tm);try{localStorage.setItem('placa',end);}catch(e){}escreve(h,'http://'+end);})
+  .catch(function(){clearTimeout(tm);formulario();});
+}
+form.onsubmit=function(e){
+ e.preventDefault();
+ end=document.getElementById('end').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'')||'smartfilco.local';
+ tenta();
+};
+semRede.onclick=function(){
+ fetch('ui.html').then(function(r){return r.text();}).then(function(h){escreve(h,'http://'+end);});
+};
+if(/[?&]trocar/.test(location.search))formulario();else tenta();
+</script>
+</body></html>

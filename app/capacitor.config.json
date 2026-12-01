@@ -1,0 +1,7 @@
+{
+  "appId": "dev.rlehmk.smartfilco",
+  "appName": "SmartFilco",
+  "webDir": "www",
+  "backgroundColor": "#14120f",
+  "ios": { "contentInset": "always" }
+}
