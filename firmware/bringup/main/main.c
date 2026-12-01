@@ -567,8 +567,39 @@ static void wifi_iniciar(void)
 
 // ---------------------------------------------------------------- http
 
+/* O app do iPhone (Capacitor) roda em capacitor://localhost e busca a página e o
+   /sd daqui. Só essa origem: um site qualquer aberto no navegador não lê nada. */
+static void cors_app(httpd_req_t *req)
+{
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "capacitor://localhost");
+}
+
+/* Manifesto e ícones do PWA ("Adicionar à tela de início"). Arquivos fixos,
+   embutidos no binário como a página. */
+extern const uint8_t manifest_start[] asm("_binary_manifest_webmanifest_start");
+extern const uint8_t manifest_end[]   asm("_binary_manifest_webmanifest_end");
+extern const uint8_t ic180_start[] asm("_binary_icone_180_png_start");
+extern const uint8_t ic180_end[]   asm("_binary_icone_180_png_end");
+extern const uint8_t ic192_start[] asm("_binary_icone_192_png_start");
+extern const uint8_t ic192_end[]   asm("_binary_icone_192_png_end");
+extern const uint8_t ic512_start[] asm("_binary_icone_512_png_start");
+extern const uint8_t ic512_end[]   asm("_binary_icone_512_png_end");
+typedef struct { const uint8_t *ini, *fim; const char *tipo; } arq_t;
+static const arq_t A_MANIF = {manifest_start, manifest_end, "application/manifest+json"};
+static const arq_t A_I180 = {ic180_start, ic180_end, "image/png"};
+static const arq_t A_I192 = {ic192_start, ic192_end, "image/png"};
+static const arq_t A_I512 = {ic512_start, ic512_end, "image/png"};
+static esp_err_t h_arq(httpd_req_t *req)
+{
+    const arq_t *a = req->user_ctx;
+    httpd_resp_set_type(req, a->tipo);
+    httpd_resp_set_hdr(req, "Cache-Control", "max-age=86400");
+    return httpd_resp_send(req, (const char *)a->ini, a->fim - a->ini);
+}
+
 static esp_err_t h_pagina(httpd_req_t *req)
 {
+    cors_app(req);
     httpd_resp_set_type(req, "text/html; charset=utf-8");
     return httpd_resp_send(req, index_html_start, index_html_end - index_html_start - 1);
 }
@@ -788,6 +819,7 @@ static esp_err_t h_tof(httpd_req_t *req)
 // `GET /sd?f=<nome>`   devolve o CSV cru, para conferir de um terminal
 static esp_err_t h_sd(httpd_req_t *req)
 {
+    cors_app(req);
     char q[96], nome[48];
     if (httpd_req_get_url_query_str(req, q, sizeof(q)) == ESP_OK
         && httpd_query_key_value(q, "f", nome, sizeof(nome)) == ESP_OK) {
@@ -1299,7 +1331,7 @@ static void http_iniciar(void)
     cfg.max_open_sockets = MAX_SOCKS;
     // O padrão é 8 e são 9 rotas com o OTA. Estourar aqui não é aviso: o
     // ESP_ERROR_CHECK do registro derruba a placa no boot.
-    cfg.max_uri_handlers = 12;
+    cfg.max_uri_handlers = 16;
     // O handler de OTA chama esp_ota_write, que escreve em flash. 4 KB é apertado
     // para isso.
     cfg.stack_size = 8192;
@@ -1326,6 +1358,15 @@ static void http_iniciar(void)
     ESP_ERROR_CHECK(httpd_register_uri_handler(servidor, &u_otag));
     ESP_ERROR_CHECK(httpd_register_uri_handler(servidor, &u_otap));
     ESP_ERROR_CHECK(httpd_register_uri_handler(servidor, &u_ws));
+    static const struct { const char *uri; const arq_t *a; } ARQS[] = {
+        {"/manifest.webmanifest", &A_MANIF}, {"/icone-180.png", &A_I180},
+        {"/icone-192.png", &A_I192}, {"/icone-512.png", &A_I512},
+    };
+    for (int i = 0; i < sizeof(ARQS) / sizeof(ARQS[0]); i++) {
+        httpd_uri_t u = { .uri = ARQS[i].uri, .method = HTTP_GET, .handler = h_arq,
+                          .user_ctx = (void *)ARQS[i].a };
+        ESP_ERROR_CHECK(httpd_register_uri_handler(servidor, &u));
+    }
 
     // push fica no core da rede: mandar frame do core 1 furaria a separação
     xTaskCreatePinnedToCore(tarefa_ws, "ws", 5120, NULL, 4, NULL, CORE_NET);

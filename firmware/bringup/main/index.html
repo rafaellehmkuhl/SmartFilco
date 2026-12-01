@@ -1,6 +1,13 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SmartFilco</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SmartFilco">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#14120f">
 <style>
 /* Alvo primário: GUITION JC4880P443C — 480x800 nativo, montada em LANDSCAPE = 800x480.
    Painel de máquina não rola: se precisa arrastar a tela com o dedo sujo de café
@@ -96,6 +103,16 @@
   border-radius:.6rem;padding:.7rem 1rem;box-shadow:0 12px 40px rgba(0,0,0,.55);cursor:pointer;
   animation:sobe .25s ease-out}
 #snack[hidden]{display:none}
+#instala{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);z-index:17;
+  width:min(30rem,calc(100vw - 2rem));box-sizing:border-box;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;
+  background:var(--painel);border:1px solid var(--linha);border-radius:.7rem;padding:.8rem 1rem;
+  box-shadow:0 12px 40px rgba(0,0,0,.55);animation:sobe .25s ease-out}
+#instala[hidden]{display:none}
+#instala img{border-radius:.55rem;flex:none}
+#instala>div:nth-child(2){flex:1;min-width:12rem}
+#instala b{display:block;color:var(--osso);font-size:.9rem}
+#instala s{text-decoration:none;color:var(--cinza);font-size:.78rem;line-height:1.4}
+#instala .chips{margin:0;margin-left:auto}
 #snack b{display:block;color:var(--osso);font-size:.9rem}
 #snack s{text-decoration:none;color:var(--cinza);font-size:.78rem}
 @keyframes sobe{from{transform:translateY(1rem);opacity:0}}
@@ -763,6 +780,12 @@ table.hist td s{text-decoration:none;color:var(--fosco);font-size:.6rem;margin-l
     </div>
   </div>
 </div>
+<div id="instala" role="dialog" aria-labelledby="instT" hidden>
+  <img src="/icone-192.png" alt="" width="40" height="40">
+  <div><b id="instT" data-i18n="inst_t">Install SmartFilco</b><s id="instTxt"></s></div>
+  <div class="chips"><button id="instSim" data-i18n="inst_ok" hidden>install</button>
+    <button id="instNao" class="neutro" data-i18n="inst_no">not now</button></div>
+</div>
 <div id="snack" role="status" hidden><b data-i18n="sn_t">Shot saved</b><s id="snackTxt"></s></div>
 
 <!-- LED da placa: modo, cor e brilho. Os limites valem no servidor; a página só
@@ -950,6 +973,7 @@ en:{
  peso:'weight target reached',tempo:'max time',manual:'stopped by hand',
  boiler:'Boiler',pump:'Pump',incup:'In cup',time:'Time',
  profile:'Profile',target:'Target',preinf:'Pre-infusion',plateau_l:'Plateau',
+ inst_t:'Install SmartFilco',inst_ok:'install',inst_no:'not now',inst_tip:'Opens full screen, like an app, from an icon on your home screen.',inst_ios:'Tap Share, then “Add to Home Screen”. It opens full screen, like an app.',inst_and:'Open the browser menu ⋮ and tap “Add to Home screen”. It opens full screen, like an app.',
  stop_at:'Stop at (first)',liked:'liked it',disliked:'did not like it',score:'score',settings_t:'Settings',shot_sec:'Shot',aj_tmax:'Time limit',aj_jan:'Ready window ±',aj_rampa:'Ramp to plateau',aj_decf:'Decline starts at (of target)',aj_decs:'Decline duration',aj_boost:'Heater during shot',aj_padrao:'apply defaults',aj_tip:'Saved on the machine. The shot stops at the weight target or the time limit (profile panel), whichever comes first. Heater during shot: minimum heater power while pulling, only below the setpoint — cold water entering cools the boiler faster than the PID reacts. Without a scale the shot stops at the time limit.',decline_l:'Decline',unlock:'Unlock: pull outside temperature',pull:'Pull shot',stop:'Stop',
  reservoir:'Reservoir',ambient:'Ambient',temperature:'temperature',
  humidity:'humidity',airpress:'air pressure',gas:'gas (VOC)',
@@ -1038,6 +1062,7 @@ pt:{
  peso:'alvo de peso atingido',tempo:'tempo máximo',manual:'parado à mão',
  boiler:'Boiler',pump:'Bomba',incup:'Na xícara',time:'Tempo',
  profile:'Perfil',target:'Alvo',preinf:'Pré-infusão',plateau_l:'Platô',
+ inst_t:'Instale o SmartFilco',inst_ok:'instalar',inst_no:'agora não',inst_tip:'Abre em tela cheia, como um app, por um ícone na tela de início.',inst_ios:'Toque em Compartilhar e depois em “Adicionar à Tela de Início”. Abre em tela cheia, como um app.',inst_and:'Abra o menu ⋮ do navegador e toque em “Adicionar à tela inicial”. Abre em tela cheia, como um app.',
  stop_at:'Parar em (o 1º)',liked:'gostei',disliked:'não gostei',score:'nota',settings_t:'Configurações',shot_sec:'Shot',aj_tmax:'Tempo máximo',aj_jan:'Janela de pronta ±',aj_rampa:'Rampa até o platô',aj_decf:'Declínio começa em (do alvo)',aj_decs:'Duração do declínio',aj_boost:'Resistência no shot',aj_padrao:'aplicar padrões',aj_tip:'Gravado na máquina. O shot para no alvo de peso ou no tempo máximo (painel do perfil), o que vier primeiro. Resistência no shot: potência mínima durante a extração, só abaixo do setpoint — a água fria entrando esfria a caldeira mais rápido do que o PID reage. Sem balança, o shot para no tempo máximo.',decline_l:'Declínio',unlock:'Destravar: puxar fora da temperatura',pull:'Puxar shot',stop:'Parar',
  reservoir:'Reservatório',ambient:'Ambiente',temperature:'temperatura',
  humidity:'umidade',airpress:'pressão do ar',gas:'gás (VOC)',
@@ -1541,6 +1566,33 @@ function salvaShot(s){
  }
 }
 
+/* App do iPhone: a página chega pelo carregador do app (app/www), que define
+   SF_BASE = endereço da placa. No navegador, servida pela própria placa, é ''. */
+var BASE=window.SF_BASE||'';
+
+/* -------------------------------------------------------- instalar (PWA)
+   Sem HTTPS não há service worker, e sem ele o Chrome não oferece instalar
+   sozinho — mas "Adicionar à tela de início" funciona e abre em tela cheia pelo
+   manifesto. O aviso ensina o gesto; se o navegador oferecer o prompt (HTTPS ou
+   flag), vira botão. Uma vez por navegador; nunca dentro do app. */
+var instPrompt=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();instPrompt=e;instMostra();});
+function instMostra(){
+ var so=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ var nao='';try{nao=localStorage.getItem('instNao');}catch(e){}
+ if(so||nao||BASE)return;
+ var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ var toque=matchMedia('(pointer: coarse)').matches;
+ if(!instPrompt&&!toque)return;
+ instTxt.textContent=t(instPrompt?'inst_tip':ios?'inst_ios':'inst_and');
+ instSim.hidden=!instPrompt;
+ instEl.hidden=false;
+}
+var instEl=document.getElementById('instala');
+instSim.onclick=function(){if(instPrompt){instPrompt.prompt();instPrompt=null;}instEl.hidden=true;};
+instNao.onclick=function(){instEl.hidden=true;try{localStorage.setItem('instNao','1');}catch(e){}};
+setTimeout(instMostra,2500);
+
 /* -------------------------------------------------------- notas do shot
    Cada shot guarda os parâmetros com que foi tirado (p), por que parou (mot) e o
    que se achou dele (nota). Os áudios vão para o IndexedDB — no localStorage, uns
@@ -2039,13 +2091,13 @@ function carregaHist(){
   });
  }
  lista();
- fetch('/sd').then(function(r){return r.json();}).then(function(j){
+ fetch(BASE+'/sd').then(function(r){return r.json();}).then(function(j){
   hSub.textContent=j.montado?(t('card')+' · '+(j.livre_kb/1024).toFixed(0)+' '+t('free'))
                             :t('nocard');
   histCache=j;
   (j.shots||[]).forEach(function(f){
    itens.push({n:f.n,src:'src_sd',g:null,abre:function(cb){
-    fetch('/sd?f='+encodeURIComponent(f.n)).then(function(r){return r.text();})
+    fetch(BASE+'/sd?f='+encodeURIComponent(f.n)).then(function(r){return r.text();})
      .then(function(csv){cb(resumo(csv));});
    }});
   });
@@ -2476,7 +2528,7 @@ function pinta(d){
 }
 
 function liga_ws(){
- ws=new WebSocket('ws://'+location.host+'/ws');
+ ws=new WebSocket('ws://'+(BASE?BASE.replace(/^https?:\/\//,''):location.host)+'/ws');
  ws.onmessage=function(e){pinta(JSON.parse(e.data));};
  ws.onerror=function(){ws.close();};
  ws.onclose=function(){led.classList.remove('viva');
@@ -2497,5 +2549,7 @@ try{
  console.error('inicialização da apresentação falhou:',e);
 }
 liga_ws();
+// atalho do ícone (manifesto → "Histórico")
+if(/[?&]abrir=hist/.test(location.search))btHist.click();
 </script>
 </body></html>
