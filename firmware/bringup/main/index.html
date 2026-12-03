@@ -422,7 +422,7 @@ table.hist td s{text-decoration:none;color:var(--fosco);font-size:.6rem;margin-l
   border:1px solid var(--linha);border-radius:.3rem;color:var(--osso);
   font:inherit;font-size:.9rem;line-height:1;cursor:pointer;padding:0}
 .cv button{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.cv button:active{background:var(--crema);color:#1a1510}
+.cv button:active,.cv button.ap{background:var(--crema);color:#1a1510}
 .perfil .tit{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.55rem;
   font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--fosco);
   margin:.15rem 0 0}
@@ -2417,6 +2417,7 @@ var segura=null;
 function fimSegura(){
  if(!segura)return;
  clearTimeout(segura.t);
+ [].forEach.call(segura.c.querySelectorAll('.ap'),function(x){x.classList.remove('ap');});
  segura.c._t=performance.now();
  if(segura.pend)env('set '+segura.c.dataset.k+' '+segura.v.toFixed(2));
  segura=null;
@@ -2429,6 +2430,7 @@ cvs.forEach(function(c){
    if(b.dataset.v===undefined)return; // sem quadro do firmware ainda: "0 + passo" seria lixo
    try{bt.setPointerCapture(e.pointerId);}catch(_){}
    fimSegura();
+   bt.classList.add('ap');
    // Toques seguidos partem do último valor pedido, não do eco do firmware,
    // que ainda não chegou — senão 5 toques rápidos viram 2 ou 3 passos.
    var rec=performance.now()-(c._t||0)<1500;
@@ -2446,6 +2448,10 @@ cvs.forEach(function(c){
    })();
   };
   bt.onpointerup=bt.onpointercancel=bt.onlostpointercapture=fimSegura;
+  // iOS junta toques rápidos num "duplo toque" e engole o segundo, mesmo sem
+  // zoom; cancelar o touchstart faz cada toque chegar (os eventos de ponteiro
+  // continuam vindo, e o :active some — por isso a classe .ap acima).
+  bt.addEventListener('touchstart',function(e){e.preventDefault();},{passive:false});
   // Teclado (Enter/Espaço) não gera pointerdown: um passo por clique.
   bt.onclick=function(e){
    if(e.detail||b.dataset.v===undefined)return;
