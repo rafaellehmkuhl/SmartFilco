@@ -468,6 +468,38 @@ table.hist td s{text-decoration:none;color:var(--fosco);font-size:.6rem;margin-l
   .modal{width:96vw!important;max-height:92vh}
   #mdbg{height:90vh}
   .abas button{padding:.3rem .5rem}
+
+  /* Celular é para operar, não para depurar: o trem de pulsos do PSM sai, o
+     reservatório vira uma faixa, e o perfil ganha alvos de dedo (44 px) e
+     números legíveis. "Puxar shot" fica preso no pé da tela: é o botão que
+     mais se usa e não pode exigir rolagem. */
+  .psm{display:none}
+  .nivel{height:2.4rem}
+  .nivel .eixo{left:.75rem;top:50%;transform:translateY(-50%)}
+  .trilho b{left:auto;right:3.6rem;font-size:1rem}
+  .nivel .cm{left:auto;right:.75rem;bottom:auto;top:50%;transform:translateY(-50%)}
+  .graf{grid-template-rows:auto max(150px,calc(100svh - 642px)) auto}  /* gráfico cede altura para o perfil caber */
+  .perfil{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;
+    grid-template-areas:"t t" "b s" "p pl" "p de" "u u"}
+  .perfil>.tit{grid-area:t}
+  .ctr:has([data-k=sp]){grid-area:b;display:flex;flex-direction:column}
+  .ctr:has([data-k=sp]) .cv{margin-block:auto}
+  .ctr:has([data-k=alvo]){grid-area:s}
+  .ctr:has([data-k=prebar]){grid-area:p;display:flex;flex-direction:column}
+  .ctr:has([data-k=prebar]) .cv:first-of-type{margin-top:auto}
+  .ctr:has([data-k=prebar]) .cv:last-of-type{margin-bottom:auto}
+  .ctr:has([data-k=plato]){grid-area:pl}
+  .ctr:has([data-k=declinio]){grid-area:de}
+  .perfil .destravar{grid-area:u}
+  .ctr{padding:.4rem .45rem .45rem}
+  .ctr .cl{font-size:.68rem}
+  .cv{gap:.3rem;margin-top:.25rem}
+  .cv b{font-size:1.15rem}
+  .cv button{width:2.75rem;height:2.75rem;font-size:1.3rem;border-radius:.5rem}
+  .app{padding-bottom:calc(5.5rem + env(safe-area-inset-bottom))}
+  .perfil .acao{position:fixed;z-index:5;left:.7rem;right:.7rem;width:auto;
+    bottom:calc(.6rem + env(safe-area-inset-bottom));min-height:3.6rem;font-size:1rem;
+    box-shadow:0 -.6rem 1.2rem .4rem var(--graf)}
 }
 </style></head><body>
 <div class="app">
