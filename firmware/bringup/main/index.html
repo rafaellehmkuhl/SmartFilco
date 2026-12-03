@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>SmartFilco</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icone-180.png">
@@ -272,7 +272,7 @@ table.dbg .saude{text-align:right;white-space:nowrap;font-size:.64rem}
   border:1px solid rgba(212,85,63,.45);border-radius:.45rem;
   padding:.2rem .55rem;justify-content:center}
 *{box-sizing:border-box}
-html,body{height:100%}
+html,body{height:100%;touch-action:manipulation}
 body{margin:0;background:var(--graf);color:var(--osso);overflow:hidden;
   font:400 1rem/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}
 .app{height:100%;display:grid;grid-template-columns:4.6rem 1fr 8.2rem;grid-template-rows:auto 1fr;
@@ -421,6 +421,7 @@ table.hist td s{text-decoration:none;color:var(--fosco);font-size:.6rem;margin-l
 .cv button{width:1.5rem;height:1.5rem;flex:none;background:var(--graf);
   border:1px solid var(--linha);border-radius:.3rem;color:var(--osso);
   font:inherit;font-size:.9rem;line-height:1;cursor:pointer;padding:0}
+.cv button{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .cv button:active{background:var(--crema);color:#1a1510}
 .perfil .tit{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.55rem;
   font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--fosco);
@@ -2408,12 +2409,41 @@ btPwr.onclick=function(){ env(btPwr.classList.contains('on')?'maq off':'maq on')
    enquanto a máquina guardou 12. O botão só pede; quem confirma é o próximo
    quadro do WebSocket. */
 var cvs=[].slice.call(document.querySelectorAll('.cv[data-k]'));
+/* Segurar repete e acelera. Durante o toque o número anda localmente (esperar
+   o eco do WebSocket travaria o ritmo) e o envio é limitado a ~4/s, porque cada
+   "set" grava o perfil na flash; ao soltar vai o valor final e o firmware,
+   que limita a faixa, corrige o mostrador no quadro seguinte. */
+var segura=null;
+function fimSegura(){
+ if(!segura)return;
+ clearTimeout(segura.t);
+ if(segura.pend)env('set '+segura.c.dataset.k+' '+segura.v.toFixed(2));
+ segura=null;
+}
 cvs.forEach(function(c){
  var b=c.querySelector('b');
  [].forEach.call(c.querySelectorAll('button'),function(bt){
-  bt.onclick=function(){
-   var v=parseFloat(b.dataset.v||'0')+(+bt.dataset.d)*(+c.dataset.p);
-   env('set '+c.dataset.k+' '+v.toFixed(2));
+  bt.onpointerdown=function(e){
+   e.preventDefault();
+   try{bt.setPointerCapture(e.pointerId);}catch(_){}
+   fimSegura();
+   segura={c:c,v:parseFloat(b.dataset.v||'0'),n:0,env:0,pend:false};
+   var s=segura;
+   (function passo(){
+    if(segura!==s)return;
+    s.v+=(+bt.dataset.d)*(+c.dataset.p)*(s.n>25?5:1);
+    b.textContent=s.v.toFixed(+c.dataset.c).replace('.',',')+c.dataset.u;
+    var ag=performance.now();
+    if(ag-s.env>250){env('set '+c.dataset.k+' '+s.v.toFixed(2));s.env=ag;s.pend=false;}
+    else s.pend=true;
+    s.t=setTimeout(passo,s.n++?Math.max(40,250*Math.pow(.88,s.n)):450);
+   })();
+  };
+  bt.onpointerup=bt.onpointercancel=bt.onlostpointercapture=fimSegura;
+  // Teclado (Enter/Espaço) não gera pointerdown: um passo por clique.
+  bt.onclick=function(e){
+   if(e.detail)return;
+   env('set '+c.dataset.k+' '+(parseFloat(b.dataset.v||'0')+(+bt.dataset.d)*(+c.dataset.p)).toFixed(2));
   };
  });
 });
@@ -2421,6 +2451,7 @@ function pintaPerfil(m){
  cvs.forEach(function(c){
   var v=m[c.dataset.k];
   if(v===undefined)return;
+  if(segura&&segura.c===c)return;
   var b=c.querySelector('b');
   b.dataset.v=v;
   b.textContent=(+v).toFixed(+c.dataset.c).replace('.',',')+c.dataset.u;
